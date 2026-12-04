@@ -1,4 +1,5 @@
 from rest_framework import viewsets
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from auth.permissions import IsAdminRole
 from .models import InternshipCourse
@@ -7,6 +8,7 @@ from .serializers import InternshipCourseSerializer
 
 class InternshipCourseViewSet(viewsets.ModelViewSet):
     serializer_class = InternshipCourseSerializer
+    parser_classes = [MultiPartParser, FormParser]
 
     def get_queryset(self):
         # Admin ko active aur inactive dono courses dikhenge; public/students ko sirf active courses

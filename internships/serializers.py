@@ -16,6 +16,7 @@ class InternshipCourseSerializer(serializers.ModelSerializer):
             'duration_unit',
             'duration_display',
             'description',
+            'logo',
             'is_active',
             'created_at',
             'updated_at',

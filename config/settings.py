@@ -59,13 +59,7 @@ MIDDLEWARE = [
 ]
 CORS_ALLOW_ALL_ORIGINS = True
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 's88494872@gmail.com'
-EMAIL_HOST_PASSWORD = 'kumm jame tfhx gids'
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
 
 ROOT_URLCONF = 'config.urls'
 
@@ -95,7 +89,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'internship_db',          # Step 1 mein banaya gaya database naam
         'USER': 'root',               # Aapka MySQL username (default 'root' hota hai)
-        'PASSWORD': '79053@Sk',  # Aapka MySQL Workbench ka password
+        'PASSWORD': 'root123',  # Aapka MySQL Workbench ka password
         'HOST': '127.0.0.1',          # Ya 'localhost'
         'PORT': '3306',               # MySQL ka default port
     }
@@ -143,6 +137,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email
