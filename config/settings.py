@@ -89,8 +89,8 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'internship_db',          # Step 1 mein banaya gaya database naam
         'USER': 'root',               # Aapka MySQL username (default 'root' hota hai)
-        'PASSWORD': 'root123',  # Aapka MySQL Workbench ka password
-        'HOST': '127.0.0.1',          # Ya 'localhost'
+        'PASSWORD': '79053@Sk',  # Aapka MySQL Workbench ka password
+        'HOST': '100.112.245.68',          # Ya 'localhost'
         'PORT': '3306',               # MySQL ka default port
     }
 
