@@ -14,10 +14,9 @@ from pathlib import Path
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
-
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -29,7 +28,12 @@ SECRET_KEY = 'django-insecure-!iicfkr4=*ub5cpue)cyogh56$^+pdd0yjf)eq#7u1ic5o1zz(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'rdqs253z-8000.inc1.devtunnels.ms',
+    'internship-one-flame.vercel.app',
+]
 
 
 # Application definition
@@ -45,6 +49,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'auth.apps.AuthConfig',
     'internships',
+    'payments.apps.PaymentsConfig',
+    'webhooks.apps.WebhooksConfig',
+    'student_enrollments.apps.StudentEnrollmentsConfig',
 ]
 
 MIDDLEWARE = [
@@ -146,12 +153,19 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': os.getenv(
+            'EMAIL_BACKEND',
+            'django.core.mail.backends.console.EmailBackend',
+        ),
     },
 }
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@example.com')
 
 CASHFREE_APP_ID = os.getenv("CASHFREE_APP_ID")
 CASHFREE_SECRET_KEY = os.getenv("CASHFREE_SECRET_KEY")
 CASHFREE_URL = os.getenv("CASHFREE_URL")
+CASHFREE_API_VERSION = os.getenv("CASHFREE_API_VERSION", "2023-08-01")
+CASHFREE_RETURN_URL = os.getenv("CASHFREE_RETURN_URL")
+CASHFREE_WEBHOOK_URL = os.getenv("CASHFREE_WEBHOOK_URL")
 
 AUTH_USER_MODEL = 'custom_auth.User'

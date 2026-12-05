@@ -23,6 +23,9 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('auth.urls')),
     path('api/internships/', include('internships.urls')),
+    path('api/payments/', include('payments.urls')),
+    path('api/webhooks/', include('webhooks.urls')),
+    path('api/student-enrollments/', include('student_enrollments.urls')),
 ]
 
 if settings.DEBUG:

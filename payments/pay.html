@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+</head>
+<body>
+    <button id="pay-btn">Pay Now</button>
+    <script>
+        const cashfree = Cashfree({ mode: "production" });
+        document.getElementById("pay-btn").onclick = () => {
+            cashfree.checkout({
+                paymentSessionId: "session_xOhKvp2SCvNLa9ePKcpgmfpDTNwUzgymK8MzRUyzeWxfQVH-dUZbsiMY3HcgT9SFz1XxNI4DYJWAbtcZdauixnN0uouTnnOfPgsvHIU04G-HhCe5Feje42SWWOJD",
+                redirectTarget: "_self"
+            });
+        };
+    </script>
+</body>
+</html>
