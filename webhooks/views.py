@@ -81,9 +81,21 @@ class CashfreeWebhookView(APIView):
                 {'error': 'Webhook is missing order or payment details.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        raw_transaction_id = payment_data.get('cf_payment_id')
+        transaction_id = (
+            str(raw_transaction_id)
+            if isinstance(raw_transaction_id, (str, int))
+            and not isinstance(raw_transaction_id, bool)
+            and raw_transaction_id
+            else None
+        )
 
         try:
-            payment = apply_cashfree_payment_status(order_id, payment_status)
+            payment = apply_cashfree_payment_status(
+                order_id,
+                payment_status,
+                transaction_id=transaction_id,
+            )
         except PaymentOrder.DoesNotExist:
             return Response(
                 {'error': 'Payment order not found.'},

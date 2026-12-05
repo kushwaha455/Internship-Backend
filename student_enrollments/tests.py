@@ -35,6 +35,15 @@ class StudentEnrollmentTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         send_mail.assert_called_once()
+        mail = send_mail.call_args.kwargs
+        self.assertEqual(
+            mail['subject'],
+            '123456 is your Internship Portal verification code',
+        )
+        self.assertIn('Your 6-digit email verification code is: 123456', mail['message'])
+        self.assertIn('This code is valid for 10 minutes.', mail['message'])
+        self.assertIn('123456', mail['html_message'])
+        self.assertIn('This code will expire in <strong>10 minutes</strong>', mail['html_message'])
 
         response = self.client.post(
             '/api/student-enrollments/email-otp/verify/',

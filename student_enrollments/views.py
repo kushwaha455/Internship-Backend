@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.conf import settings
+from django.db.models import Q
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.mail import send_mail
 from django.db import transaction
@@ -17,6 +19,7 @@ from .models import EmailVerification, StudentEnrollment
 from .serializers import (
     EmailSerializer,
     StudentEnrollmentSerializer,
+    StudentPurchasedCourseSerializer,
     VerifyEmailOTPSerializer,
 )
 
@@ -52,11 +55,81 @@ class RequestEmailOTPView(APIView):
             verification.verified_at = None
             verification.consumed_at = None
             verification.save()
+            subject = f'{code} is your Internship Portal verification code'
+            plain_message = (
+                'Hello,\n\n'
+                'Thank you for applying to the Internship Portal.\n'
+                f'Your 6-digit email verification code is: {code}\n\n'
+                'This code is valid for 10 minutes. Please do not share it with anyone.\n\n'
+                'Best regards,\n'
+                'Internship Portal Team'
+            )
+            html_message = f"""
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin:0; padding:0; background-color:#f4f6f9; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f9; padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px; background-color:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 4px 16px rgba(15,23,42,0.08);">
+          <tr>
+            <td style="background:linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding:24px 32px; text-align:center;">
+              <span style="display:inline-block; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#38bdf8; font-weight:700; margin-bottom:6px;">
+                Student Enrollment Verification
+              </span>
+              <h1 style="margin:0; color:#ffffff; font-size:22px; font-weight:700;">
+                Internship Portal
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              <p style="margin:0 0 16px; color:#334155; font-size:15px; line-height:1.6;">
+                Hi there,
+              </p>
+              <p style="margin:0 0 24px; color:#475569; font-size:15px; line-height:1.6;">
+                Please use the verification code below to confirm your email address and continue with your internship enrollment:
+              </p>
+              <div style="background-color:#f8fafc; border:1px dashed #94a3b8; border-radius:10px; padding:20px; text-align:center; margin-bottom:24px;">
+                <span style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:#64748b; margin-bottom:8px; font-weight:600;">
+                  Your One-Time Password
+                </span>
+                <span style="font-family:'Courier New', monospace; font-size:32px; font-weight:800; letter-spacing:8px; color:#0f172a;">
+                  {code}
+                </span>
+              </div>
+              <p style="margin:0 0 12px; color:#64748b; font-size:13px; line-height:1.5;">
+                &#9203; This code will expire in <strong>10 minutes</strong>. For your security, never share this code with anyone.
+              </p>
+              <p style="margin:0; color:#94a3b8; font-size:12px; line-height:1.5;">
+                If you did not request this verification, you can safely ignore this email.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#f8fafc; padding:18px 32px; border-top:1px solid #e2e8f0; text-align:center;">
+              <p style="margin:0; color:#94a3b8; font-size:12px;">
+                &copy; 2026 Internship Portal. All rights reserved.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+"""
             send_mail(
-                subject='Verify your student enrollment email',
-                message=f'Your email verification code is {code}. It expires in 10 minutes.',
-                from_email=None,
+                subject=subject,
+                message=plain_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[email],
+                html_message=html_message,
                 fail_silently=False,
             )
 
@@ -158,3 +231,32 @@ class StudentEnrollmentViewSet(viewsets.ModelViewSet):
             serializer.save()
             verification.consumed_at = timezone.now()
             verification.save(update_fields=['consumed_at', 'updated_at'])
+            
+class MyPurchasedCoursesView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        enrollments = (
+            StudentEnrollment.objects.select_related('internship_course', 'payment_order')
+            .filter(
+                Q(payment_order__user=user) | Q(email__iexact=user.email),
+                payment_status=StudentEnrollment.Status.PAID,
+            )
+            .distinct()
+            .order_by('-created_at')
+        )
+
+        serializer = StudentPurchasedCourseSerializer(
+            enrollments,
+            many=True,
+            context={'request': request},
+        )
+        return Response(
+            {
+                'count': enrollments.count(),
+                'courses': serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )

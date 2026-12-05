@@ -19,6 +19,7 @@ class PaymentOrder(models.Model):
     phone = models.CharField(max_length=15)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     order_id = models.CharField(max_length=45, unique=True)
+    transaction_id = models.CharField(max_length=100, blank=True)
     payment_session_id = models.CharField(max_length=255, blank=True)
     payment_status = models.CharField(
         max_length=20,

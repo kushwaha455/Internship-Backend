@@ -4,6 +4,8 @@ import hmac
 import json
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -48,7 +50,10 @@ class CashfreeWebhookTests(TestCase):
         self.payload = json.dumps({
             'data': {
                 'order': {'order_id': self.payment.order_id},
-                'payment': {'payment_status': 'SUCCESS'},
+                'payment': {
+                    'cf_payment_id': 12345678901234,
+                    'payment_status': 'SUCCESS',
+                },
             },
         }).encode()
 
@@ -77,10 +82,49 @@ class CashfreeWebhookTests(TestCase):
         self.assertEqual(second_response.status_code, 200)
         self.payment.refresh_from_db()
         self.assertEqual(self.payment.payment_status, PaymentOrder.Status.PAID)
+        self.assertEqual(self.payment.transaction_id, '12345678901234')
         self.assertIsNotNone(self.payment.user_id)
         self.enrollment.refresh_from_db()
         self.assertEqual(self.enrollment.payment_status, StudentEnrollment.Status.PAID)
         send_mail.assert_called_once()
+
+    @patch('payments.services.send_mail')
+    def test_existing_student_receives_reissued_login_credentials(
+        self,
+        send_mail,
+    ):
+        user = get_user_model().objects.create_user(
+            username='STU0007',
+            email=self.payment.email,
+            password='old-test-password',
+            role='student',
+        )
+
+        with patch(
+            'payments.services.get_random_string',
+            return_value='TempPass1234',
+        ):
+            response = self.post_webhook()
+
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(check_password('TempPass1234', user.password))
+        self.assertFalse(check_password('old-test-password', user.password))
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.user_id, user.pk)
+        send_mail.assert_called_once()
+        mail = send_mail.call_args.kwargs
+        self.assertEqual(mail['recipient_list'], [self.payment.email])
+        self.assertIn('Payment confirmed', mail['subject'])
+        message = mail['message']
+        self.assertIn('STU0007', message)
+        self.assertIn('TempPass1234', message)
+        self.assertIn('Order ID: it_test_order', message)
+        self.assertIn('Backend Internship', message)
+        self.assertIn('Amount paid: INR 499.00', message)
+        self.assertIn('Company: Example', message)
+        self.assertIn('Payment confirmed', mail['html_message'])
+        self.assertIn('TempPass1234', mail['html_message'])
 
     def test_invalid_signature_does_not_change_payment(self):
         response = self.post_webhook(signature='invalid-signature')

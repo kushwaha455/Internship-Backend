@@ -1,7 +1,8 @@
 import uuid
+from django.db.models import Q
 
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -13,6 +14,7 @@ from .models import PaymentOrder
 from .serializers import (
     CreateEnrollmentPaymentOrderSerializer,
     CreatePaymentOrderSerializer,
+    StudentPaymentHistorySerializer,
 )
 
 
@@ -117,4 +119,30 @@ class CreatePaymentOrderView(APIView):
                 'currency': 'INR',
             },
             status=response_status,
+        )
+class StudentPaymentHistoryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        # Student ke email ya uske enrollments se linked payment orders fetch karein
+        linked_order_ids = StudentEnrollment.objects.filter(
+            Q(email__iexact=user.email)
+        ).exclude(payment_order_id__isnull=True).values_list('payment_order_id', flat=True)
+
+        orders = (
+            PaymentOrder.objects.select_related('course')
+            .filter(Q(email__iexact=user.email) | Q(id__in=linked_order_ids))
+            .distinct()
+            .order_by('-created_at')
+        )
+
+        serializer = StudentPaymentHistorySerializer(orders, many=True)
+        return Response(
+            {
+                'count': orders.count(),
+                'payments': serializer.data,
+            },
+            status=status.HTTP_200_OK,
         )
